@@ -83,3 +83,10 @@ bash scripts/evaluate_evo.sh results/est_genz_icp_long_corridor.tum
 ```
 Outputs `results/ape_results.zip`, `results/rpe_results.zip`, `results/ape_plot_raw.png`, `results/rpe_plot_raw.png`, and `results/traj_xy_trajectories.png`.
 
+### 6. Part 6 Bonus: `planarity_threshold` Sensitivity Sweep
+```bash
+python3 scripts/run_clean_eval.py --rate 0.8 --visualize false --config "$(pwd)/configs/long_corridor_pt00.yaml" --output results/part6/est_pt00.tum
+python3 scripts/run_clean_eval.py --rate 0.8 --visualize false --config "$(pwd)/configs/long_corridor_pt035.yaml" --output results/part6/est_pt035.tum
+.venv/bin/python scripts/plot_part6.py
+```
+

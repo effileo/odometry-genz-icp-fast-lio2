@@ -138,6 +138,9 @@
   .refs {
     page-break-before: always;
   }
+  .appendix {
+    page-break-before: always;
+  }
   .refs ol {
     font-size: 8.8pt;
     padding-left: 20px;
@@ -457,6 +460,77 @@ We analyzed and compared GenZ-ICP and FAST-LIO2, built GenZ-ICP in ROS 2 Jazzy o
     <li>S. Zhao et al., "SubT-MRS Dataset: Pushing SLAM Towards All-Weather Environments," in <em>Proc. IEEE/CVF Conf. on Computer Vision and Pattern Recognition (CVPR)</em>, 2024, pp. 22647–22657.</li>
     <li>M. Grupp, "evo: Python package for the evaluation of odometry and SLAM," GitHub repository, <code>https://github.com/MichaelGrupp/evo</code> (v1.38.3).</li>
   </ol>
+</div>
+
+<div class="appendix">
+  <h2>Appendix B: Additional Analysis — <code>planarity_threshold</code> Sensitivity (Part 6)</h2>
+  <h3>B.1 Experimental Setup</h3>
+  <p>
+    To empirically test GenZ-ICP's core adaptive weighting mechanism on the same SubT-MRS <code>Long_Corridor</code> sequence, we hold the hardware, ROS 2 Jazzy build (<code>ba0e648</code>), <code>0.8x</code> headless bag playback, and all other <code>long_corridor.yaml</code> parameters constant while varying only <code>planarity_threshold</code> (&tau;<sub>planar</sub>) across three physically distinct regimes:
+  </p>
+  <ul>
+    <li><strong><code>planarity_threshold = 0.00</code> (Pure Point-to-Point, &alpha; = 0):</strong> Since PCA surface variation &lambda;<sub>3</sub>/(&lambda;<sub>1</sub>+&lambda;<sub>2</sub>+&lambda;<sub>3</sub>) &ge; 0, strict inequality &lt; 0.0 classifies all correspondences as non-planar, reducing GenZ-ICP to pure point-to-point ICP.</li>
+    <li><strong><code>planarity_threshold = 0.20</code> (Default Adaptive GenZ-ICP):</strong> Baseline configuration from Part 3 balancing planar and non-planar residuals.</li>
+    <li><strong><code>planarity_threshold = 0.35</code> (Planar-Dominant, &alpha; &rarr; 1):</strong> Because &lambda;<sub>1</sub> &ge; &lambda;<sub>2</sub> &ge; &lambda;<sub>3</sub> &ge; 0 mathematically bounds surface variation by 1/3 &approx; 0.333, setting &tau;<sub>planar</sub> = 0.35 classifies virtually every correspondence with sufficient neighbors as planar (point-to-plane dominant).</li>
+  </ul>
+
+  <h3>B.2 Measured Results</h3>
+  <table>
+    <tr>
+      <th><code>planarity_threshold</code></th>
+      <th>Regime</th>
+      <th class="num">Poses / Pairs</th>
+      <th class="num">Path [m]</th>
+      <th class="num">ATE Mean [m]</th>
+      <th class="num">ATE Max [m]</th>
+      <th class="num">ATE RMSE [m]</th>
+      <th class="num">RPE Mean [m]</th>
+      <th class="num">RPE RMSE [m]</th>
+    </tr>
+    <tr>
+      <td><strong>0.00</strong></td>
+      <td>Pure Point-to-Point (&alpha; = 0)</td>
+      <td class="num">2,777 / 1,385</td>
+      <td class="num">610.52</td>
+      <td class="num">1.1596</td>
+      <td class="num">3.4074</td>
+      <td class="num"><strong>1.3758</strong></td>
+      <td class="num">0.0892</td>
+      <td class="num"><strong>0.1235</strong></td>
+    </tr>
+    <tr>
+      <td><strong>0.20</strong> (Part 3)</td>
+      <td>Adaptive Blend (Default)</td>
+      <td class="num">2,769 / 1,381</td>
+      <td class="num">592.70</td>
+      <td class="num">1.8055</td>
+      <td class="num">4.4769</td>
+      <td class="num"><strong>2.0851</strong></td>
+      <td class="num">0.0665</td>
+      <td class="num"><strong>0.0969</strong></td>
+    </tr>
+    <tr>
+      <td><strong>0.35</strong></td>
+      <td>Planar-Dominant (&alpha; &rarr; 1)</td>
+      <td class="num">2,770 / 1,380</td>
+      <td class="num">602.88</td>
+      <td class="num">1.9197</td>
+      <td class="num">4.6513</td>
+      <td class="num"><strong>2.2028</strong></td>
+      <td class="num">0.0664</td>
+      <td class="num"><strong>0.0976</strong></td>
+    </tr>
+  </table>
+
+  <div class="fig-single">
+    <img src="../results/part6/part6_ablation.png" alt="Part 6 planarity_threshold ablation plot" style="max-width: 98%;">
+    <div class="caption">Fig. B1. Effect of <code>planarity_threshold</code> on SE(3)-aligned <em>x–y</em> trajectory (left) and ATE vs. RPE RMSE trade-off (right) on SubT-MRS <code>Long Corridor</code>.</div>
+  </div>
+
+  <h3>B.3 Interpretation</h3>
+  <p>
+    The sweep exposes a clear trade-off between <strong>local scan-to-scan smoothness (RPE)</strong> and <strong>global corridor conditioning (ATE)</strong>. Enabling planar residuals at <code>&tau;<sub>planar</sub> = 0.20</code> reduces frame-to-frame RPE RMSE by <strong>21.5%</strong> (from 0.1235 m at <code>0.00</code> to 0.0969 m) and curbs noisy step-to-step jitter (which inflated path length at <code>0.00</code> to 610.52 m vs. 579.17 m GT). However, pushing <code>&tau;<sub>planar</sub> = 0.35</code> provides no additional RPE improvement (0.0976 m) while degrading global ATE RMSE by <strong>+5.6%</strong> (2.2028 m vs. 2.0851 m) and Max ATE to 4.6513 m, because over-classifying noisy points as planar weakens the stabilizing point-to-point term along the degenerate corridor axis. Notably, <code>0.00</code> achieved the lowest global ATE RMSE (1.3758 m) under 3D SE(3) alignment because its isotropic point-to-point translational Hessian (condition number = 1) resisted longitudinal corridor slip at the far turnaround, albeit at the expense of 27.5% higher local RPE jitter and slight out-of-plane attitude drift (alignment tilt ~0.07 rad vs. &lt;0.01 rad for <code>0.20</code>). Overall, an intermediate adaptive threshold near <code>0.20</code> balances local trajectory smoothness with corridor degeneracy resilience.
+  </p>
 </div>
 
 </body>
