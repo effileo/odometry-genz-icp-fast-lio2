@@ -13,6 +13,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--rate", type=float, default=0.8)
     parser.add_argument("--visualize", default="false", choices=["true", "false"])
+    parser.add_argument("--config", default="long_corridor.yaml")
     parser.add_argument(
         "--output",
         default=str(
@@ -38,7 +39,7 @@ def main() -> None:
     try:
         launch_cmd = (
             f"{ros_setup} && ros2 launch genz_icp odometry.launch.py "
-            f"topic:=/velodyne_points config_file:=long_corridor.yaml visualize:={args.visualize}"
+            f"topic:=/velodyne_points config_file:='{args.config}' visualize:={args.visualize}"
         )
         launch_proc = subprocess.Popen(
             ["bash", "-lc", launch_cmd],
