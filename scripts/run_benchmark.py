@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Run GenZ-ICP + RViz2 + trajectory recorder + ROS 2 bag playback + screen recording."""
+"""Run GenZ-ICP + centered 1080p RViz2 + bag playback + GNOME screen recording."""
 
+import argparse
 import os
 import signal
 import subprocess
@@ -11,12 +12,30 @@ from gi.repository import Gio, GLib
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--rate", type=float, default=0.5)
+    parser.add_argument(
+        "--rviz-config",
+        default=str(
+            Path(__file__).resolve().parent.parent
+            / "configs"
+            / "genz_icp_1080p.rviz"
+        ),
+    )
+    parser.add_argument(
+        "--output-tum",
+        default=str(
+            Path(__file__).resolve().parent.parent
+            / "results"
+            / "est_genz_icp_rviz_run.tum"
+        ),
+    )
+    args = parser.parse_args()
+
     root = Path(__file__).resolve().parent.parent
     results_dir = root / "results"
     results_dir.mkdir(parents=True, exist_ok=True)
     bag_dir = root / "data" / "subt_mrs_long_corridor_ros2"
-    est_tum = results_dir / "est_genz_icp_long_corridor.tum"
-    screenshot_path = results_dir / "rviz_long_corridor.png"
 
     bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
     screencast_proxy = Gio.DBusProxy.new_sync(
@@ -28,22 +47,12 @@ def main() -> None:
         "org.gnome.Shell.Screencast",
         None,
     )
-    screenshot_proxy = Gio.DBusProxy.new_sync(
-        bus,
-        Gio.DBusProxyFlags.NONE,
-        None,
-        "org.gnome.Shell.Screenshot",
-        "/org/gnome/Shell/Screenshot",
-        "org.gnome.Shell.Screenshot",
-        None,
-    )
 
     ros_setup = (
         f"source /opt/ros/jazzy/setup.bash && "
         f"source '{root}/ros2_ws/install/setup.bash'"
     )
 
-    # Start GNOME screencast
     sc_template = str(results_dir / "genz_icp_long_corridor_%d_%t.webm")
     sc_res = screencast_proxy.call_sync(
         "Screencast",
@@ -54,24 +63,36 @@ def main() -> None:
     )
     print("Screencast started:", sc_res.unpack())
 
-    launch_proc = None
+    node_proc = None
+    rviz_proc = None
     rec_proc = None
     try:
-        # 1. Start GenZ-ICP + RViz2
-        launch_cmd = (
-            f"{ros_setup} && ros2 launch genz_icp odometry.launch.py "
-            f"topic:=/velodyne_points config_file:=long_corridor.yaml visualize:=true"
+        node_cmd = (
+            f"{ros_setup} && ros2 run genz_icp odometry_node --ros-args "
+            f"-p config_file:=long_corridor.yaml -p visualize:=true "
+            f"-p odom_frame:=odom -p publish_odom_tf:=true "
+            f"--remap pointcloud_topic:=/velodyne_points"
         )
-        launch_proc = subprocess.Popen(
-            ["bash", "-lc", launch_cmd],
+        node_proc = subprocess.Popen(
+            ["bash", "-lc", node_cmd],
             preexec_fn=os.setsid,
         )
-        time.sleep(6)
+        time.sleep(2)
 
-        # 2. Start trajectory recorder
+        rviz_log = open("/tmp/rviz_run.log", "w")
+        rviz_cmd = f"{ros_setup} && QT_QPA_PLATFORM=xcb rviz2 -d '{args.rviz_config}'"
+        rviz_proc = subprocess.Popen(
+            ["bash", "-lc", rviz_cmd],
+            stdout=rviz_log,
+            stderr=subprocess.STDOUT,
+            preexec_fn=os.setsid,
+        )
+        time.sleep(5)
+        print("RViz2 running (poll):", rviz_proc.poll())
+
         rec_cmd = (
             f"{ros_setup} && python3 '{root}/scripts/record_odometry.py' "
-            f"--topic /genz/odometry --output '{est_tum}'"
+            f"--topic /genz/odometry --output '{args.output_tum}'"
         )
         rec_proc = subprocess.Popen(
             ["bash", "-lc", rec_cmd],
@@ -79,39 +100,21 @@ def main() -> None:
         )
         time.sleep(2)
 
-        # 3. Play ROS 2 bag at 1.0x
-        play_cmd = f"{ros_setup} && ros2 bag play '{bag_dir}'"
+        play_cmd = f"{ros_setup} && ros2 bag play '{bag_dir}' --rate {args.rate}"
         t0 = time.monotonic()
         subprocess.run(["bash", "-lc", play_cmd], check=True)
         elapsed = time.monotonic() - t0
-        print(f"Bag playback finished in {elapsed:.2f}s")
-
-        # Let final messages flush and capture RViz screenshot
+        print(f"Bag playback at rate={args.rate} finished in {elapsed:.2f}s")
         time.sleep(3)
-        ss_res = screenshot_proxy.call_sync(
-            "Screenshot",
-            GLib.Variant("(bbs)", (True, False, str(screenshot_path))),
-            Gio.DBusCallFlags.NONE,
-            -1,
-            None,
-        )
-        print("Screenshot saved:", ss_res.unpack())
-        time.sleep(1)
-
     finally:
-        if rec_proc and rec_proc.poll() is None:
-            os.killpg(os.getpgid(rec_proc.pid), signal.SIGINT)
-            try:
-                rec_proc.wait(timeout=8)
-            except subprocess.TimeoutExpired:
-                os.killpg(os.getpgid(rec_proc.pid), signal.SIGTERM)
-
-        if launch_proc and launch_proc.poll() is None:
-            os.killpg(os.getpgid(launch_proc.pid), signal.SIGINT)
-            try:
-                launch_proc.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                os.killpg(os.getpgid(launch_proc.pid), signal.SIGTERM)
+        for proc in (rec_proc, rviz_proc, node_proc):
+            if proc and proc.poll() is None:
+                os.killpg(os.getpgid(proc.pid), signal.SIGINT)
+                try:
+                    proc.wait(timeout=8)
+                except subprocess.TimeoutExpired:
+                    os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+                    proc.wait()
 
         try:
             stop_res = screencast_proxy.call_sync(
@@ -124,4 +127,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
