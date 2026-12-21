@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Odometry from Papers to Real Data — Combination 7</title>
+<style>
+  @page {
+    size: A4;
+    margin: 18mm 16mm 18mm 16mm;
+  }
+  body {
+    font-family: "Liberation Serif", "Times New Roman", Georgia, serif;
+    font-size: 9.8pt;
+    line-height: 1.38;
+    color: #1a1a1a;
+    margin: 0;
+    padding: 0;
+  }
+  .title-block {
+    text-align: center;
+    border-bottom: 1.5px solid #222;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+  }
+  .title-block h1 {
+    font-size: 16pt;
+    margin: 0 0 6px 0;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+  }
+  .meta {
+    font-size: 9.5pt;
+    color: #333;
+    line-height: 1.4;
+  }
+  .abstract-box {
+    background: #f7f8fa;
+    border-left: 3px solid #2c4a70;
+    padding: 8px 12px;
+    margin: 10px 0 12px 0;
+    font-size: 9.3pt;
+  }
+  .abstract-box strong {
+    text-transform: uppercase;
+    font-size: 8.8pt;
+    letter-spacing: 0.5px;
+  }
+  h2 {
+    font-size: 11.5pt;
+    color: #1b365d;
+    border-bottom: 1px solid #cbd5e1;
+    padding-bottom: 2px;
+    margin: 12px 0 6px 0;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 10.2pt;
+    color: #222;
+    margin: 8px 0 4px 0;
+    page-break-after: avoid;
+  }
+  p {
+    margin: 0 0 6px 0;
+    text-align: justify;
+  }
+  ul, ol {
+    margin: 3px 0 7px 0;
+    padding-left: 18px;
+  }
+  li {
+    margin-bottom: 3px;
+    text-align: justify;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 7px 0 10px 0;
+    font-size: 8.7pt;
+    line-height: 1.3;
+    page-break-inside: avoid;
+  }
+  th, td {
+    border: 1px solid #cbd5e1;
+    padding: 4px 6px;
+    vertical-align: top;
+    text-align: left;
+  }
+  th {
+    background: #eef2f7;
+    color: #1b365d;
+    font-weight: 700;
+  }
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .fig-grid {
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+    margin: 6px 0 8px 0;
+    page-break-inside: avoid;
+  }
+  .fig-card {
+    flex: 1;
+    text-align: center;
+  }
+  .fig-card img {
+    width: 100%;
+    height: auto;
+    border: 1px solid #d1d5db;
+    border-radius: 2px;
+  }
+  .fig-single {
+    text-align: center;
+    margin: 6px 0 8px 0;
+    page-break-inside: avoid;
+  }
+  .fig-single img {
+    max-width: 88%;
+    height: auto;
+    border: 1px solid #d1d5db;
+    border-radius: 2px;
+  }
+  .caption {
+    font-size: 8.3pt;
+    color: #444;
+    margin-top: 3px;
+    text-align: center;
+  }
+  code {
+    font-family: "Liberation Mono", "DejaVu Sans Mono", monospace;
+    font-size: 8.3pt;
+    background: #f1f5f9;
+    padding: 0 3px;
+    border-radius: 2px;
+  }
+  .refs {
+    page-break-before: always;
+  }
+  .refs ol {
+    font-size: 8.8pt;
+    padding-left: 20px;
+  }
+  .refs li {
+    margin-bottom: 5px;
+  }
+  .two-col-bg {
+    display: flex;
+    gap: 14px;
+  }
+  .two-col-bg > div {
+    flex: 1;
+  }
+</style>
+</head>
+<body>
+
+<div class="title-block">
+  <h1>Odometry from Papers to Real Data: Analysis and ROS 2 Replication of GenZ-ICP Alongside FAST-LIO2</h1>
+  <div class="meta">
+    <strong>Student:</strong> Fita Alemayehu &nbsp;|&nbsp;
+    <strong>ID:</strong> UGR/7071/16 &nbsp;|&nbsp;
+    <strong>Date:</strong> December 21, 2026<br>
+    <strong>Assigned Combination 7 (LiDAR Group):</strong>
+    Paper 2 — <em>GenZ-ICP</em> (Lee et al., IEEE RA-L 2024) &amp;
+    Paper 4 — <em>FAST-LIO2</em> (Xu et al., IEEE T-RO 2022)
+  </div>
+</div>
+
+<div class="abstract-box">
+  <strong>Abstract — </strong>
+  Accurate 6-DoF odometry in GPS-denied environments is essential for mobile robots because wheel encoders drift rapidly with slip and terrain irregularities. This report analyzes and compares two state-of-the-art LiDAR odometry methods from Combination 7: GenZ-ICP, a pure-LiDAR registration method that adaptively weights point-to-plane and point-to-point residuals to prevent geometric degeneracy, and FAST-LIO2, a tightly-coupled direct LiDAR-inertial iterated Kalman filter backed by an incremental <em>ikd-Tree</em> map. Because the two papers share no common benchmark sequence, we replicate the open-source ROS 2 implementation of GenZ-ICP on the SubT-MRS <em>Long Corridor</em> sequence in ROS 2 Jazzy on Ubuntu 24.04. Evaluating against official ground truth with <code>evo</code> yields an Absolute Trajectory Error (ATE) RMSE of 2.09 m and a Relative Pose Error (RPE) RMSE of 0.10 m over 592.7 m, closely matching the paper's reported 1.99 m ATE and 0.09 m RPE while highlighting real-time queue-drop sensitivities and LiDAR-versus-inertial trade-offs.
+</div>
+
+<h2>1. Introduction</h2>
+<p>
+Mobile robots operating indoors, underground, or in urban canyons cannot rely solely on wheel encoders, whose pose estimates accumulate unbounded drift from wheel slip, tire deformation, and uneven terrain, nor on GNSS signals that suffer multipath or occlusion. Exteroceptive sensors—principally cameras and 3D LiDARs, frequently coupled with high-rate Inertial Measurement Units (IMUs)—enable accurate local ego-motion estimation by aligning consecutive environmental observations. Acting as a robotics research engineer selecting an odometry stack, this report examines two complementary LiDAR-based frameworks: <strong>GenZ-ICP</strong> [1], which achieves pure-LiDAR robustness in degenerate corridor geometry through adaptive multi-metric ICP, and <strong>FAST-LIO2</strong> [2], which achieves high-rate LiDAR-inertial odometry and mapping via raw-point registration on an incremental <em>k</em>-d tree (<code>ikd-Tree</code>). Following a foundational review of visual and LiDAR odometry and structured summaries of both papers, we replicate GenZ-ICP in ROS 2 Jazzy on the SubT-MRS <em>Long Corridor</em> benchmark [3], quantify ATE and RPE against ground truth using <code>evo</code> [4], diagnose real-time runtime issues, and compare both methods across accuracy, computation, hardware, and failure regimes.
+</p>
+
+<h2>2. Background</h2>
+<div class="two-col-bg">
+  <div>
+    <h3>2.1 Visual Odometry (VO / VIO)</h3>
+    <p>
+      <strong>Pipeline:</strong> Visual odometry recovers 6-DoF camera motion from consecutive image frames. Feature-based pipelines undistort each image, detect corners or keypoints (e.g., FAST, ORB, Shi–Tomasi), and associate them across frames via descriptor matching or Lucas–Kanade optical flow. From 2D–2D correspondences (monocular) or 2D–3D correspondences (stereo, RGB-D, or triangulated landmarks), relative pose is computed via epipolar geometry or Perspective-<em>n</em>-Point (PnP) inside RANSAC to reject dynamic outliers. Direct VO minimizes photometric intensity residuals over high-gradient pixels without explicit keypoints, followed by sliding-window bundle adjustment.
+    </p>
+    <p>
+      <strong>Sources of drift:</strong> Small per-frame reprojection, triangulation, and linearization errors integrate monotonically without loop closure. Monocular VO additionally suffers unobservable metric scale drift. Rolling-shutter distortion, extrinsic or time-offset errors, moving objects, and distant landmarks with narrow parallax further degrade pose accuracy.
+    </p>
+    <p>
+      <strong>Role of an IMU:</strong> An IMU samples linear acceleration and angular velocity at 100–1000 Hz between 15–60 Hz camera frames. Preintegrated inertial measurements supply an accurate motion prior for feature tracking under fast motion, bridge brief visual dropouts, stabilize roll and pitch via gravity observability, and render monocular metric scale observable.
+    </p>
+    <p>
+      <strong>Failure case &amp; cause:</strong> <em>Low-texture or motion-blurred environments</em> (e.g., blank painted hallways or dark tunnels during rapid rotation). When spatial intensity gradients vanish or blur across pixels, too few valid feature tracks survive RANSAC or photometric Jacobians collapse, causing tracking loss or pose divergence.
+    </p>
+  </div>
+  <div>
+    <h3>2.2 LiDAR Odometry (LO / LIO)</h3>
+    <p>
+      <strong>Pipeline:</strong> LiDAR odometry estimates 6-DoF motion by registering sequential 3D point clouds. Raw scans undergo range filtering, optional intra-scan motion deskewing, and spatial voxel downsampling. Methods either extract geometric edge/planar features (LOAM-style) or match raw points directly against a local map stored in a voxel hash table, <em>k</em>-d tree, or <code>ikd-Tree</code>. Nearest-neighbor correspondences form point-to-point, point-to-plane, or generalized covariance residuals minimized iteratively via Gauss–Newton optimization or an iterated Kalman filter, after which aligned scans update the local map.
+    </p>
+    <p>
+      <strong>Sources of drift:</strong> Finite range/beam-angle noise, sparse vertical ring spacing, and voxel discretization introduce per-scan bias that accumulates open-loop. Uncompensated motion distortion during fast turns, dynamic traffic, and imprecise LiDAR-IMU extrinsics corrupt correspondences. Pure point-to-plane ICP suffers on noisy vegetation normals, whereas pure point-to-point ICP under-utilizes planar structure.
+    </p>
+    <p>
+      <strong>Role of an IMU:</strong> High-rate IMU measurements compensate intra-scan motion distortion by projecting sequentially sampled laser returns to a common scan timestamp via backward/forward propagation. The IMU also furnishes a tight initial pose prior for ICP under aggressive rotation and anchors pitch/roll relative to gravity.
+    </p>
+    <p>
+      <strong>Failure case &amp; cause:</strong> <em>Geometric degeneracy in long, featureless corridors or tunnels.</em> Parallel walls, ceiling, and floor constrain surface normals along only two orthogonal axes, leaving translation along the corridor axis unconstrained; the corresponding Hessian eigenvalue approaches zero, causing severe longitudinal slip or divergence.
+    </p>
+  </div>
+</div>
+
+<h2>3. The Two Papers</h2>
+
+<h3>3.1 Paper 1: GenZ-ICP (Lee et al., <em>IEEE RA-L</em> 2024) [1]</h3>
+<table>
+  <tr><th style="width:22%">Field</th><th>Summary</th></tr>
+  <tr>
+    <td><strong>Problem addressed</strong></td>
+    <td>Existing LiDAR odometry systems rely on a single registration error metric (point-to-point, point-to-plane, or GICP), degrading across mixed geometries and suffering ill-conditioned optimization and longitudinal drift in corridor-like degenerate scenes.</td>
+  </tr>
+  <tr>
+    <td><strong>Method (5 steps)</strong></td>
+    <td>
+      <strong>1.</strong> Transform the current LiDAR scan into the map frame via the prior pose and retrieve local-map correspondences.<br>
+      <strong>2.</strong> Classify each correspondence as planar if neighbor count &ge; &tau;<sub>num</sub> and PCA surface variation &lambda;<sub>3</sub>/(&lambda;<sub>1</sub>+&lambda;<sub>2</sub>+&lambda;<sub>3</sub>) &lt; &tau;<sub>planar</sub>; else non-planar.<br>
+      <strong>3.</strong> Assign point-to-plane residuals <em>e</em><sub>pl</sub> (using local surface normals) to planar pairs and point-to-point residuals <em>e</em><sub>po</sub> to non-planar pairs.<br>
+      <strong>4.</strong> Compute adaptive weight &alpha; = <em>N</em><sub>pl</sub> / (<em>N</em><sub>pl</sub> + <em>N</em><sub>po</sub>) and solve &alpha;&Sigma;||<em>e</em><sub>pl</sub>||<sup>2</sup> + (1&minus;&alpha;)&Sigma;||<em>e</em><sub>po</sub>||<sup>2</sup> iteratively via linearized least squares.<br>
+      <strong>5.</strong> Update pose and merge the registered scan into the voxelized local map (with cleanup radius).
+    </td>
+  </tr>
+  <tr>
+    <td><strong>Sensors &amp; datasets</strong></td>
+    <td><strong>Sensors:</strong> 3D LiDAR only (Ouster OS1-64/128, Hesai PandarXT-32, Velodyne VLP-16/HDL-64E).<br><strong>Datasets:</strong> Newer College (<code>short</code>, <code>long</code>), MulRan (<code>KAIST</code>, <code>DCC</code>, <code>Riverside</code>, <code>Sejong</code>), KITTI (<code>Seq. 00–10</code>), HILTI-Oxford (<code>Exp07</code>), Ground-Challenge (<code>Corridor1/2</code>), SubT-MRS (<code>Long Corridor</code>).</td>
+  </tr>
+  <tr>
+    <td><strong>Metric</strong></td>
+    <td>Relative translational error (%) on Newer College, MulRan, and KITTI; APE and RPE translation statistics (Mean, Max, RMSE, Stdev in meters via <code>evo</code>) on Ground-Challenge and SubT-MRS; HILTI Challenge millimeter-reference APE score on <code>Exp07</code>.</td>
+  </tr>
+  <tr>
+    <td><strong>Main result (Table &amp; Page)</strong></td>
+    <td>On SubT-MRS <code>Long Corridor</code> (<strong>Table VI, p. 6</strong>), achieves <strong>1.99 m</strong> ATE RMSE (1.69 m mean) and <strong>0.09 m</strong> RPE RMSE, outperforming KISS-ICP (8.72 m ATE), Point-to-plane (33.16 m), CT-ICP (45.66 m), DLO (9.09 m), Zhang et al. (20.05 m), and X-ICP (diverged). Tops HILTI <code>Exp07</code> with score <strong>33.33</strong> (<strong>Table IV, p. 6</strong>), Ground-Challenge <code>Corridor1/2</code> at <strong>0.24 / 0.20 m</strong> ATE RMSE (<strong>Table V, p. 6</strong>), and achieves <strong>0.46%</strong> on Newer College <code>short</code> (<strong>Table I, p. 5</strong>) and <strong>0.51%</strong> on KITTI <code>00–10</code> (<strong>Table III, p. 5</strong>).</td>
+  </tr>
+  <tr>
+    <td><strong>One author-stated limitation</strong></td>
+    <td>Pure LiDAR formulation lacks inertial fusion for aggressive maneuvers; in Conclusion (<strong>Sec. V, p. 8</strong>), the authors note that integrating GenZ-ICP into a LiDAR-inertial odometry framework is left as future work to improve robustness against aggressive motion.</td>
+  </tr>
+</table>
+
+<h3>3.2 Paper 2: FAST-LIO2 (Xu et al., <em>IEEE T-RO</em> 2022) [2]</h3>
+<table>
+  <tr><th style="width:22%">Field</th><th>Summary</th></tr>
+  <tr>
+    <td><strong>Problem addressed</strong></td>
+    <td>Conventional LiDAR-inertial odometry relies on hand-engineered feature extraction (fragile in structure-less or small-FoV scenes) or suffers prohibitive <em>O</em>(<em>n</em> log <em>n</em>) static <em>k</em>-d tree rebuild delays when registering dense raw scans to large maps on onboard CPUs.</td>
+  </tr>
+  <tr>
+    <td><strong>Method (5 steps)</strong></td>
+    <td>
+      <strong>1.</strong> Forward-propagate the 24-DoF manifold state (pose, velocity, IMU biases, gravity, online extrinsics) and covariance at IMU rate.<br>
+      <strong>2.</strong> Accumulate raw LiDAR points (10–100 Hz) and compensate intra-scan motion distortion via IMU backward propagation.<br>
+      <strong>3.</strong> Apply 1:4 temporal downsampling (no feature extraction) and search 5 nearest map points in <code>ikd-Tree</code> to fit local plane patches.<br>
+      <strong>4.</strong> Update state via an iterated extended Kalman filter using a Kalman gain whose inversion scales with state dimension (24), not point count.<br>
+      <strong>5.</strong> Incrementally insert points into <code>ikd-Tree</code> with on-tree downsampling (<em>l</em> = 0.5 m), box-wise lazy deletion outside local cube <em>L</em> = 1000 m, and parallel subtree rebalancing.
+    </td>
+  </tr>
+  <tr>
+    <td><strong>Sensors &amp; datasets</strong></td>
+    <td><strong>Sensors:</strong> Spinning LiDARs (Velodyne VLP-16, HDL-32E) &amp; solid-state LiDARs (Livox Horizon, Avia) + 6/9-axis IMUs (50–1000 Hz).<br><strong>Datasets:</strong> 5 open benchmarks (37 sequences total; 19 evaluated in <strong>Table II, p. 11</strong> &amp; <strong>Table VIII, p. 18</strong>): <code>lili</code>, <code>utbm</code>, <code>ulhk</code>, <code>nclt</code>, <code>liosam</code>; plus private UAV flip, handheld, and aerial Livox Avia trials (<strong>Sec. VII, pp. 14–17</strong>).</td>
+  </tr>
+  <tr>
+    <td><strong>Metric</strong></td>
+    <td>Absolute Translational Error (ATE RMSE, m) on 12 sequences (<strong>Table IV, p. 13</strong>); end-to-end drift error (m) on 7 closed-loop sequences (<strong>Table V, p. 14</strong>); and mean scan processing time (ms) on Intel Manifold 2-C and ARM Khadas VIM3 (<strong>Table VI–VII, p. 15</strong>).</td>
+  </tr>
+  <tr>
+    <td><strong>Main result (Table &amp; Page)</strong></td>
+    <td>Achieves best accuracy on <strong>18 of 19</strong> sequences (<strong>Tables IV–V, pp. 13–14</strong>; e.g., <code>ulhk 4</code>: <strong>2.57 m</strong> RMSE, <code>nclt 5</code>: <strong>6.68 m</strong>, <code>liosam 1</code>: <strong>4.58 m</strong>; end-to-end drift <code>&lt; 0.1 m</code> on <code>lili 6</code>, <code>liosam 2</code>, <code>ulhk 6</code>), running 6&times;–10&times; faster than LINS, LILI-OM, and LIO-SAM (<strong>11.47–31.56 ms/scan</strong> on Intel i7-8550U in <strong>Table VI, p. 15</strong>; <strong>1.82 ms/scan</strong> at 100 Hz in <strong>Table VII, p. 15</strong>).</td>
+  </tr>
+  <tr>
+    <td><strong>One author-stated limitation</strong></td>
+    <td>Open-loop odometry without loop closure accumulates drift that can induce false nearest-neighbor map matches when revisiting areas if map size is too large (&gt; 2000 m; <strong>Sec. VI-C1, p. 13</strong>). Also, in outdoor aerial tests (<strong>Sec. VII-C, p. 17</strong>), GPS ground truth was unavailable due to technical difficulties.</td>
+  </tr>
+</table>
+
+<h2>4. Experimental Setup (Part 3.1)</h2>
+<p>
+Inspecting both papers shows that GenZ-ICP (Newer College, MulRan, KITTI, HILTI-Oxford, Ground-Challenge, SubT-MRS) and FAST-LIO2 (<code>lili</code>, <code>utbm</code>, <code>ulhk</code>, <code>nclt</code>, <code>liosam</code>) share no identical benchmark sequence. Following the assignment specification, we replicate the released ROS 2 implementation of <strong>GenZ-ICP</strong> on the <strong>SubT-MRS <code>Long Corridor</code></strong> sequence [3] reported in Table VI (p. 6) of Lee et al. [1].
+</p>
+<table>
+  <tr><th style="width:24%">Component</th><th>Specification</th></tr>
+  <tr><td><strong>Hardware</strong></td><td>11th Gen Intel Core i7-1165G7 @ 2.80 GHz (8 cores), 15 GiB RAM (+4.0 GiB swap), Integrated Intel Graphics (no NVIDIA GPU)</td></tr>
+  <tr><td><strong>OS &amp; ROS 2</strong></td><td>Ubuntu 24.04.5 LTS (Noble Numbat, Linux 7.0.0-44-generic <code>x86_64</code>); ROS 2 Jazzy Jalisco (<code>/opt/ros/jazzy</code>)</td></tr>
+  <tr><td><strong>Code Repo &amp; Version</strong></td><td><code>https://github.com/cocel-postech/genz-icp</code> — <code>master</code> branch, commit <code>ba0e648</code> (built Release with <code>colcon</code>)</td></tr>
+  <tr><td><strong>Dataset &amp; Sequence</strong></td><td>SubT-MRS <code>Long_Corridor</code> (<code>subt_mrs_long_corridor.bag</code>, 2,777 <code>/velodyne_points</code> scans, 279.93 s); GT: <code>ground_truth_path.csv</code> (1,385 poses, 579.17 m)</td></tr>
+  <tr><td><strong>Parameters</strong></td><td><code>long_corridor.yaml</code> (unmodified): <code>deskew: false</code>, <code>voxel_size: 0.25</code>, <code>map_cleanup_radius: 300.0</code>, <code>desired_num_voxelized_points: 2000</code>, <code>planarity_threshold: 0.2</code>, <code>max_points_per_voxel: 1</code>, <code>initial_threshold: 2.0</code>, <code>min_motion_th: 0.1</code>, <code>max_num_iterations: 100</code></td></tr>
+</table>
+
+<h3>Build &amp; Troubleshooting Log</h3>
+<ol>
+  <li><strong>CMake deprecation warnings during <code>colcon build</code>:</strong> <em>Symptom:</em> Building <code>genz_icp</code> on Ubuntu 24.04 emitted two <code>cmake_minimum_required &lt; 3.5</code> warnings from fetched dependencies (<code>sophus</code>, <code>tessil</code>). <em>Cause:</em> Older CMake version declarations in upstream FetchContent dependencies under Ubuntu 24.04's newer CMake. <em>Fix:</em> Non-fatal; Release build completed cleanly in 90 s with zero errors.</li>
+  <li><strong>Python environment for <code>rosbags</code> &amp; <code>evo</code> (PEP 668):</strong> <em>Symptom:</em> System <code>pip</code> is blocked on Ubuntu 24.04 and <code>python3 -m venv</code> failed due to missing <code>python3.12-venv</code> (<code>ensurepip</code>) without root privileges. <em>Cause:</em> Minimal Python packaging on host. <em>Fix:</em> Installed <code>uv</code> in <code>~/.local/bin</code> and created <code>.venv</code> (Python 3.12.3) with <code>rosbags==0.11.11</code> and <code>evo==1.38.3</code>.</li>
+  <li><strong>Header vs. bag timestamp mismatch after ROS 1&rarr;ROS 2 conversion:</strong> <em>Symptom:</em> <code>ros2 bag info</code> reported 2024 bag timestamps (<code>1718778335.41</code>), whereas ground truth used 2018 timestamps (<code>1517157219.79</code>). <em>Cause:</em> The filtered <code>subt_mrs_long_corridor.bag</code> was re-recorded in 2024 while retaining original 2018 <code>msg.header.stamp</code> values inside <code>PointCloud2</code>. <em>Fix:</em> Our recorder <code>record_odometry.py</code> logs <code>msg.header.stamp</code> from <code>/genz/odometry</code>, and <code>convert_gt_to_tum.py</code> converts nanosecond CSV timestamps via exact integer division, matching GT to the millisecond.</li>
+  <li><strong>Real-time <code>KeepLast(1)</code> scan drops under RViz + screencast load:</strong> <em>Symptom:</em> During the live <code>1.0x</code> RViz + GNOME Screencast run, only 632/2,777 scans were processed (median &Delta;<em>t</em> = 0.504 s, max gap 1.412 s), causing severe trajectory drift (79.10 m ATE RMSE). <em>Cause:</em> <code>OdometryServer.cpp</code> subscribes with <code>rclcpp::QoS(rclcpp::KeepLast(1))</code>; serializing <code>/genz/local_map</code> + RViz2 rendering + video encoding exceeded the 100 ms scan period on CPU, silently dropping 77% of scans and breaking constant-velocity initialization. <em>Fix:</em> Ran quantitative evaluation with <code>visualize:=false</code> at <code>--rate 0.8</code> (validated via a 10 s throughput probe), processing 2,769/2,777 scans (99.7%, max gap 0.202 s) while preserving the <code>1.0x</code> RViz screen recording for Part 3.2.</li>
+  <li><strong>GNOME D-Bus screenshot denial:</strong> <em>Symptom:</em> <code>org.gnome.Shell.Screenshot</code> returned <code>AccessDenied</code> under Wayland. <em>Fix:</em> Captured full session video via <code>org.gnome.Shell.Screencast</code> and extracted crisp RViz frames via OpenCV.</li>
+</ol>
+
+<h2>5. Results</h2>
+
+<h3>5.1 RViz Visualization (Part 3.2)</h3>
+<p>
+Figure 1 shows a frame from our ROS 2 Jazzy RViz screen recording (<code>results/genz_icp_long_corridor_2026-12-20_13-05-58.webm</code>) running <code>genz_icp</code> with <code>genz_icp_ros2.rviz</code>. GenZ-ICP visually distinguishes planar corridor walls and floor points (blue, <code>/genz/planar_points</code>) from sparse/non-planar points (pink, <code>/genz/non_planar_points</code>) against the gray voxelized <code>/genz/local_map</code> while rendering the live <code>/genz/trajectory</code> path (cyan) and sensor pose axes.
+</p>
+<div class="fig-single">
+  <img src="../results/rviz_long_corridor_crop.png" alt="RViz visualization of GenZ-ICP on SubT-MRS Long Corridor">
+  <div class="caption">Fig. 1. Live RViz2 visualization captured from the screen recording showing <code>/genz/planar_points</code> (blue), <code>/genz/non_planar_points</code> (pink), <code>/genz/local_map</code> (gray), and <code>/genz/trajectory</code> (cyan) on SubT-MRS <code>Long Corridor</code>.</div>
+</div>
+
+<h3>5.2 Quantitative Evaluation (Part 3.3)</h3>
+<p>
+From the zero-drop evaluation run (2,769 estimated poses; path length 592.70 m vs. 579.17 m ground truth), <code>evo_ape</code> and <code>evo_rpe</code> matched 1,381 of 1,385 ground-truth poses within <code>t_max_diff = 0.05 s</code> under 6-DoF SE(3) Umeyama alignment (scale = 1.0). Table I summarizes the measured errors, and Figs. 2–3 show the aligned 2D trajectory and per-timestep ATE/RPE profiles.
+</p>
+<table>
+  <tr>
+    <th>Metric (SE(3) Aligned, Translation [m])</th>
+    <th class="num">Mean</th>
+    <th class="num">Median</th>
+    <th class="num">Max</th>
+    <th class="num">Min</th>
+    <th class="num">RMSE</th>
+    <th class="num">Stdev</th>
+  </tr>
+  <tr>
+    <td><strong>ATE</strong> (1,381 pose pairs)</td>
+    <td class="num">1.8055</td>
+    <td class="num">1.3844</td>
+    <td class="num">4.4769</td>
+    <td class="num">0.0753</td>
+    <td class="num"><strong>2.0851</strong></td>
+    <td class="num">1.0430</td>
+  </tr>
+  <tr>
+    <td><strong>RPE</strong> (&delta; = 1 frame, 1,380 pairs)</td>
+    <td class="num">0.0665</td>
+    <td class="num">0.0448</td>
+    <td class="num">0.9223</td>
+    <td class="num">0.0022</td>
+    <td class="num"><strong>0.0969</strong></td>
+    <td class="num">0.0705</td>
+  </tr>
+</table>
+
+<div class="fig-single">
+  <img src="../results/traj_xy_trajectories.png" alt="Trajectory XY comparison">
+  <div class="caption">Fig. 2. Top-down (<em>x–y</em>) trajectory comparison on SubT-MRS <code>Long Corridor</code>: GenZ-ICP estimate (solid blue) vs. ground truth (dashed gray) after SE(3) alignment.</div>
+</div>
+
+<div class="fig-grid">
+  <div class="fig-card">
+    <img src="../results/ape_plot_raw.png" alt="ATE error over time">
+    <div class="caption">Fig. 3(a). Absolute Trajectory Error (ATE) over time; peak 4.48 m occurs near the turnaround (~125–150 s).</div>
+  </div>
+  <div class="fig-card">
+    <img src="../results/rpe_plot_raw.png" alt="RPE error over time">
+    <div class="caption">Fig. 3(b). Frame-to-frame Relative Pose Error (RPE) over time; RMSE stays below 0.10 m.</div>
+  </div>
+</div>
+
+<h2>6. Discussion</h2>
+
+<h3>6.1 Comparison with Paper Results (Part 3.4)</h3>
+<table>
+  <tr>
+    <th>Run / Source</th>
+    <th class="num">ATE Mean [m]</th>
+    <th class="num">ATE Max [m]</th>
+    <th class="num">ATE RMSE [m]</th>
+    <th class="num">ATE Std [m]</th>
+    <th class="num">RPE Mean [m]</th>
+    <th class="num">RPE Max [m]</th>
+    <th class="num">RPE RMSE [m]</th>
+    <th class="num">RPE Std [m]</th>
+  </tr>
+  <tr>
+    <td><strong>Lee et al. [1] (Table VI, p. 6)</strong></td>
+    <td class="num">1.69</td><td class="num">4.32</td><td class="num">1.99</td><td class="num">1.04</td>
+    <td class="num">0.06</td><td class="num">0.73</td><td class="num">0.09</td><td class="num">0.07</td>
+  </tr>
+  <tr>
+    <td><strong>Ours (ROS 2 Jazzy, <code>0.8x</code>, 2,769/2,777)</strong></td>
+    <td class="num">1.81</td><td class="num">4.48</td><td class="num">2.09</td><td class="num">1.04</td>
+    <td class="num">0.07</td><td class="num">0.92</td><td class="num">0.10</td><td class="num">0.07</td>
+  </tr>
+  <tr>
+    <td><em>Initial <code>1.0x</code> RViz run (632/2,777, dropped)</em></td>
+    <td class="num"><em>68.91</em></td><td class="num"><em>126.90</em></td><td class="num"><em>79.10</em></td><td class="num"><em>38.83</em></td>
+    <td class="num"><em>2.00</em></td><td class="num"><em>15.63</em></td><td class="num"><em>3.37</em></td><td class="num"><em>2.71</em></td>
+  </tr>
+</table>
+<p>
+Our clean ROS 2 Jazzy replication closely reproduces Lee et al.'s published benchmark: ATE Stdev (1.04 m) and RPE Stdev (0.07 m) match to two decimal places, while ATE RMSE differs by only +0.10 m (2.09 m vs. 1.99 m, +4.8%) and RPE RMSE by +0.007 m (0.10 m vs. 0.09 m). Four concrete factors explain this minor variance: (1) <strong>Single-scan skips:</strong> 8 isolated 0.202 s gaps remained out of 2,777 scans (likely coinciding with the 0.92 m vs. 0.73 m max RPE spike near <em>t</em> = 107 s); (2) <strong>Repository evolution:</strong> we ran upstream commit <code>ba0e648</code> (which includes post-publication PR #44 <code>fix/member-adaptive-voxel-size</code>) in ROS 2 Jazzy rather than the 2024 ROS 1 code; (3) <strong>Evaluation pairing:</strong> nearest-timestamp synchronization with <code>t_max_diff = 0.05 s</code> paired 1,381 of 1,385 GT poses; and (4) <strong>Non-deterministic multi-threading:</strong> parallel voxel/correspondence execution on an i7-1165G7 CPU slightly alters floating-point accumulation order.
+</p>
+
+<h3>6.2 Comparison of Both Methods (Part 4)</h3>
+<table>
+  <tr>
+    <th style="width:15%">Criterion</th>
+    <th style="width:42%">GenZ-ICP (Lee et al., 2024) [1]</th>
+    <th style="width:43%">FAST-LIO2 (Xu et al., 2022) [2]</th>
+  </tr>
+  <tr>
+    <td><strong>Sensors</strong></td>
+    <td>3D LiDAR only (Ouster, Hesai, Velodyne)</td>
+    <td>3D LiDAR (Velodyne, Livox solid-state) + 6/9-axis IMU (50–1000 Hz)</td>
+  </tr>
+  <tr>
+    <td><strong>Datasets</strong></td>
+    <td>Newer College, MulRan, KITTI, HILTI-Oxford, Ground-Challenge, SubT-MRS</td>
+    <td><code>lili</code>, <code>utbm</code>, <code>ulhk</code>, <code>nclt</code>, <code>liosam</code> (19 core seq.) + UAV/handheld/aerial Livox Avia</td>
+  </tr>
+  <tr>
+    <td><strong>Error</strong></td>
+    <td><strong>Reported:</strong> SubT-MRS 1.99 m ATE / 0.09 m RPE; KITTI 0.51%; Newer College 0.46%.<br><strong>Part 3 Measured:</strong> SubT-MRS 2.09 m ATE RMSE / 0.10 m RPE RMSE.</td>
+    <td><strong>Reported:</strong> Best on 18/19 sequences (e.g., <code>ulhk 4</code>: 2.57 m, <code>nclt 5</code>: 6.68 m, <code>liosam 1</code>: 4.58 m ATE RMSE; <code>&lt;0.1 m</code> drift on <code>lili 6</code>, <code>ulhk 6</code>).</td>
+  </tr>
+  <tr>
+    <td><strong>Runtime</strong></td>
+    <td>Real-time C++ scan-to-map ICP (~10 Hz headless on i7-1165G7; drops under heavy RViz cloud serialization)</td>
+    <td>11.5–31.6 ms/scan on Intel i7-8550U (Table VI, p. 15); 1.82 ms (Intel) &amp; 5.23 ms (ARM) at 100 Hz (Table VII)</td>
+  </tr>
+  <tr>
+    <td><strong>Hardware</strong></td>
+    <td>x86 workstation/laptop CPU (replicated on Intel i7-1165G7, 15 GiB RAM, no GPU)</td>
+    <td>Micro-UAV Intel i7-8550U (8 GB) &amp; embedded ARM Khadas VIM3 Cortex-A73 (4 GB)</td>
+  </tr>
+  <tr>
+    <td><strong>Failure Cases</strong></td>
+    <td>Aggressive motion without IMU deskewing/prior (Sec. V, p. 8); fixed &alpha;=0.5 causes divergence (Fig. 3(a), p. 4)</td>
+    <td>Corridor degeneracy lacking non-planar point-to-point fallback; false matches if map &gt; 2000 m due to open-loop drift (Sec. VI-C1, p. 13)</td>
+  </tr>
+</table>
+<p>
+Because the two papers share no benchmark sequence, their relative performance is governed by sensor modality and environmental geometry. In long, featureless corridors such as SubT-MRS <code>Long Corridor</code>, GenZ-ICP outperforms pure point-to-plane formulations because its PCA planarity test retains non-planar point-to-point constraints via adaptive weighting &alpha;, minimizing the translational Hessian condition number (Fig. 5, p. 7) and suppressing longitudinal slip even without an IMU. Conversely, in dynamic urban driving, small-FoV solid-state scans, and aggressive 3D maneuvers (such as 1198 deg/s quadrotor flips), FAST-LIO2 substantially outperforms pure-LiDAR odometry because tightly-coupled IMU propagation deskews intra-scan distortion, furnishes accurate Kalman priors, and leverages <code>ikd-Tree</code>'s <em>O</em>(log <em>n</em>) incremental updates to sustain up to 100 Hz odometry on resource-constrained Intel and ARM CPUs.
+</p>
+
+<h2>7. Conclusion</h2>
+<p>
+We analyzed and compared GenZ-ICP and FAST-LIO2, built GenZ-ICP in ROS 2 Jazzy on Ubuntu 24.04, and replicated the SubT-MRS <em>Long Corridor</em> benchmark against ground truth. While concurrent RViz and screencast CPU load exposed <code>KeepLast(1)</code> queue drops at 1.0&times; playback, running cleanly at 0.8&times; achieved 2.09 m ATE RMSE and 0.10 m RPE RMSE, reproducing the paper's 1.99 m / 0.09 m benchmark within 5%. Together, the two papers illustrate a clear engineering trade-off: GenZ-ICP provides superior numerical conditioning against pure-LiDAR geometric degeneracy, whereas FAST-LIO2 excels in agile, inertial-assisted real-time navigation.
+</p>
+
+<div class="refs">
+  <h2>References</h2>
+  <ol>
+    <li>D. Lee, H. Lim, and S. Han, "GenZ-ICP: Generalizable and Degeneracy-Robust LiDAR Odometry Using an Adaptive Weighting," <em>IEEE Robotics and Automation Letters</em>, vol. 9, pp. 1–8, 2024. (arXiv:2411.06766; ROS 2 repo: <code>cocel-postech/genz-icp</code>, commit <code>ba0e648</code>).</li>
+    <li>W. Xu, Y. Cai, D. He, J. Lin, and F. Zhang, "FAST-LIO2: Fast Direct LiDAR-Inertial Odometry," <em>IEEE Transactions on Robotics</em>, vol. 38, no. 4, pp. 2053–2073, Aug. 2022. (arXiv:2107.06829).</li>
+    <li>S. Zhao et al., "SubT-MRS Dataset: Pushing SLAM Towards All-Weather Environments," in <em>Proc. IEEE/CVF Conf. on Computer Vision and Pattern Recognition (CVPR)</em>, 2024, pp. 22647–22657.</li>
+    <li>M. Grupp, "evo: Python package for the evaluation of odometry and SLAM," GitHub repository, <code>https://github.com/MichaelGrupp/evo</code> (v1.38.3).</li>
+  </ol>
+</div>
+
+</body>
+</html>
