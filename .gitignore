@@ -1,0 +1,27 @@
+# Python environment
+.venv/
+__pycache__/
+*.pyc
+
+# Large dataset archives & ROS bags
+data/*.zip
+data/*.bag
+data/subt_mrs_long_corridor_ros2/
+
+# Reference papers (download links in report/README)
+papers/*.pdf
+
+# Large screen recording video & intermediate failed runs (submit video separately)
+results/*.webm
+results/run1_dropped_rviz/
+results/rviz_long_corridor.png
+results/*_rpy.png
+results/*_speeds.png
+results/*_xyz.png
+results/*_map.png
+
+# ROS 2 build artifacts and upstream cloned repos (reproduced via README)
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+ros2_ws/src/
