@@ -1,9 +1,9 @@
-# Odometry from Papers to Real Data — Combination 7 (GenZ-ICP & FAST-LIO2)
+# Odometry from Papers to Real Data: Combination 7 (GenZ-ICP & FAST-LIO2)
 
 **Student:** Fita Alemayehu (`UGR/7071/16`)  
 **Combination:** 7 (LiDAR Group)  
-- **Paper 1 (Replicated in Part 3):** **GenZ-ICP** — D. Lee, H. Lim, and S. Han, *"GenZ-ICP: Generalizable and Degeneracy-Robust LiDAR Odometry Using an Adaptive Weighting,"* IEEE Robotics and Automation Letters (RA-L), vol. 10, no. 1, pp. 152–159, 2025. ([arXiv:2411.06766](https://arxiv.org/abs/2411.06766), `cocel-postech/genz-icp`)
-- **Paper 2 (Comparison):** **FAST-LIO2** — W. Xu, Y. Cai, D. He, J. Lin, and F. Zhang, *"FAST-LIO2: Fast Direct LiDAR-Inertial Odometry,"* IEEE Transactions on Robotics (T-RO), vol. 38, no. 4, pp. 2053–2073, 2022. ([arXiv:2107.06829](https://arxiv.org/abs/2107.06829), `SaxionMechatronics/FAST_LIO_ROS2`)
+- **Paper 1 (Replicated in Part 3):** **GenZ-ICP**: D. Lee, H. Lim, and S. Han, *"GenZ-ICP: Generalizable and Degeneracy-Robust LiDAR Odometry Using an Adaptive Weighting,"* IEEE Robotics and Automation Letters (RA-L), vol. 10, no. 1, pp. 152–159, 2025. ([arXiv:2411.06766](https://arxiv.org/abs/2411.06766), `cocel-postech/genz-icp`)
+- **Paper 2 (Comparison):** **FAST-LIO2**: W. Xu, Y. Cai, D. He, J. Lin, and F. Zhang, *"FAST-LIO2: Fast Direct LiDAR-Inertial Odometry,"* IEEE Transactions on Robotics (T-RO), vol. 38, no. 4, pp. 2053–2073, 2022. ([arXiv:2107.06829](https://arxiv.org/abs/2107.06829), `SaxionMechatronics/FAST_LIO_ROS2`)
 
 ---
 
@@ -100,6 +100,11 @@ Stop Terminal 2 (`Ctrl+C`) once bag playback completes.
 bash scripts/evaluate_evo.sh results/est_genz_icp_long_corridor.tum
 ```
 Outputs `results/ape_results.zip`, `results/rpe_results.zip`, `results/ape_plot_raw.png`, `results/rpe_plot_raw.png`, and `results/traj_xy_trajectories.png`.
+
+Plot the report's Figs. 2-3, which compare the recorded RViz run and the headless run with ground truth (`results/fig2_trajectory.png`, `results/fig3_errors.png`):
+```bash
+.venv/bin/python scripts/plot_results.py
+```
 
 ### 6. Part 6 Bonus: `planarity_threshold` Sensitivity Sweep
 ```bash
