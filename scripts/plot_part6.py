@@ -6,7 +6,7 @@ import copy
 import numpy as np
 import matplotlib.pyplot as plt
 from evo.tools import file_interface
-from evo.core import sync, trajectory
+from evo.core import metrics, sync, trajectory
 
 
 def align_to_ref(ref: trajectory.PoseTrajectory3D, est: trajectory.PoseTrajectory3D):
@@ -28,10 +28,28 @@ def main() -> None:
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.3), gridspec_kw={"width_ratios": [1.55, 1.0]})
 
     ax1.plot(gt.positions_xyz[:, 0], gt.positions_xyz[:, 1], "--", color="#444444", lw=1.6, label="Ground Truth")
+    ate_rmse = []
+    rpe_rmse = []
     for label, path, color in runs:
         est = file_interface.read_tum_trajectory_file(path)
-        _, est_a = align_to_ref(gt, est)
+        ref_a, est_a = align_to_ref(gt, est)
         ax1.plot(est_a.positions_xyz[:, 0], est_a.positions_xyz[:, 1], color=color, lw=1.35, alpha=0.9, label=label)
+
+        ape_metric = metrics.APE(metrics.PoseRelation.translation_part)
+        ape_metric.process_data((ref_a, est_a))
+        ate_val = ape_metric.get_statistic(metrics.StatisticsType.rmse)
+        ate_rmse.append(ate_val)
+
+        rpe_metric = metrics.RPE(
+            metrics.PoseRelation.translation_part,
+            delta=1,
+            delta_unit=metrics.Unit.frames,
+            all_pairs=False,
+        )
+        rpe_metric.process_data((ref_a, est_a))
+        rpe_val = rpe_metric.get_statistic(metrics.StatisticsType.rmse)
+        rpe_rmse.append(rpe_val)
+        print(f"{label}: ATE RMSE = {ate_val:.4f} m, RPE RMSE = {rpe_val:.4f} m")
 
     ax1.set_title("Top-Down (x-y) Trajectory vs. planarity_threshold", fontsize=10.5, fontweight="bold")
     ax1.set_xlabel("x [m]")
@@ -39,10 +57,8 @@ def main() -> None:
     ax1.grid(True, alpha=0.3)
     ax1.legend(fontsize=8.2, loc="upper left")
 
-    # Bar chart of ATE RMSE and RPE RMSE (x10 for dual scale or separate twin axis)
+    # Bar chart of ATE RMSE and RPE RMSE (separate twin axis)
     labels = ["0.00\n(P2P)", "0.20\n(Default)", "0.35\n(Planar)"]
-    ate_rmse = [1.3758, 2.0851, 2.2028]
-    rpe_rmse = [0.1235, 0.0969, 0.0976]
     x = np.arange(len(labels))
     w = 0.36
 
