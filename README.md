@@ -22,12 +22,12 @@ RViz2 screen recording (0.5x playback, 1920x1080, 32 MB): [genz_icp_long_corrido
 ## Repository Structure
 ```text
 .
-├── configs/                 # Saved GenZ-ICP YAML configuration used in the run
-├── data/                    # Instructions/scripts for downloading SubT-MRS Long_Corridor & GT
+├── configs/                 # GenZ-ICP parameters for each run and the RViz layout
+├── data/                    # Ground truth CSV; the downloaded bag goes here (see step 3)
 ├── report/                  # Technical report source and compiled PDF
 ├── results/                 # Ground truth (.tum), estimated trajectory (.tum), evo archives & plots
-├── ros2_ws/                 # ROS 2 Jazzy colcon workspace (src/genz-icp)
-└── scripts/                 # Helper scripts for GT conversion, ROS 2 recording, and evo evaluation
+├── ros2_ws/                 # Created in step 2, not stored in the repository
+└── scripts/                 # GT conversion, recording, evaluation, plots, and report build
 ```
 
 ---
@@ -99,7 +99,7 @@ Stop Terminal 2 (`Ctrl+C`) once bag playback completes.
 ```bash
 bash scripts/evaluate_evo.sh results/est_genz_icp_long_corridor.tum
 ```
-Outputs `results/ape_results.zip`, `results/rpe_results.zip`, `results/ape_plot_raw.png`, `results/rpe_plot_raw.png`, and `results/traj_xy_trajectories.png`.
+Outputs `results/ape_results.zip`, `results/rpe_results.zip`, `results/ape_plot_raw.png`, `results/rpe_plot_raw.png`, and `results/traj_xy_trajectories.png` (the three plots are not stored in the repository).
 
 Plot the report's Figs. 2-3, which compare the recorded RViz run and the headless run with ground truth (`results/fig2_trajectory.png`, `results/fig3_errors.png`):
 ```bash
